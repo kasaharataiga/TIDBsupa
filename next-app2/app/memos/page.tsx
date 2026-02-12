@@ -18,7 +18,7 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import EditIcon from '@mui/icons-material/Edit';
 import SaveIcon from '@mui/icons-material/Save';
 import CancelIcon from '@mui/icons-material/Cancel';
-
+import AccountCircleIcon from '@mui/icons-material/AccountCircle';
 
 type Memo = {
   id: number;
@@ -28,32 +28,45 @@ type Memo = {
   createdAt: string;
 };
 
+type User = {
+  email: string;
+};
+
 export default function MemosPage() {
+  const router = useRouter();
   const [memos, setMemos] = useState<Memo[]>([]);
+  const [user, setUser] = useState<User | null>(null);
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
   const [error, setError] = useState('');
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editTitle, setEditTitle] = useState('');
   const [editContent, setEditContent] = useState('');
-  const [userEmail, setUserEmail] = useState('');
-
   
-
-  
- const loadMemos = async () => {
+  const loadMemos = async () => {
     await errorHandling(async () => {
       const json = await apiAuthFetch('/api/memos');
       setMemos(json);
     }, setError);
   };
 
- const router = useRouter();
+  const loadUser = () => {
+    try {
+      const sessionData = JSON.parse(localStorage.getItem('user_session') || '{}');
+      if (sessionData.user?.email) {
+        setUser({ email: sessionData.user.email });
+      } else if (sessionData.email) {
+        // もしuser.emailがない場合は、直接emailを取得
+        setUser({ email: sessionData.email });
+      }
+    } catch (e) {
+      console.error('Failed to load user data:', e);
+    }
+  };
 
   useEffect(() => {
-    (async () => {
-      await loadMemos();
-    })();
+    loadUser();
+    loadMemos();
   }, []);
 
   async function createMemo() {
@@ -62,6 +75,8 @@ export default function MemosPage() {
         method: 'POST',
         body: JSON.stringify({ title, content }),
       });
+      setTitle('');
+      setContent('');
       await loadMemos();
     }, setError);
   }
@@ -88,6 +103,17 @@ export default function MemosPage() {
   }
 
   async function updateMemo(id: number) {
+    await errorHandling(async () => {
+      await apiAuthFetch(`/api/memos/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify({
+          title: editTitle,
+          content: editContent,
+        }),
+      });
+      cancelEdit();
+      await loadMemos();
+    }, setError);
   }
 
   async function logout() {
@@ -108,9 +134,31 @@ export default function MemosPage() {
         <Typography variant="h4" className="font-bold">
           メモ一覧
         </Typography>
-        <Button variant="outlined" color="inherit" onClick={logout}>
-          ログアウト
-        </Button>
+        <div className="flex items-center gap-3">
+          {user && (
+            <div className="flex items-center gap-2 px-3 py-1 bg-gray-100 rounded-full">
+              <AccountCircleIcon sx={{ color: '#667eea' }} />
+              <Typography variant="body2" className="font-medium">
+                {user.email}
+              </Typography>
+            </div>
+          )}
+          <Button 
+            variant="outlined" 
+            color="inherit" 
+            onClick={logout}
+            sx={{
+              borderColor: '#667eea',
+              color: '#667eea',
+              '&:hover': {
+                borderColor: '#764ba2',
+                backgroundColor: 'rgba(102, 126, 234, 0.1)',
+              },
+            }}
+          >
+            ログアウト
+          </Button>
+        </div>
       </div>
 
       <Snackbar

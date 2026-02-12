@@ -77,11 +77,10 @@ function getGithubSigninUrl(redirectTo: string) {
   )}&scopes=user:email`;
 }
 
-
 export const SupabaseAuthService = {
   signup,
   login,
   logout,
   getUserByAccessToken,
-  getGithubSigninUrl,
+  getGithubSigninUrl
 };

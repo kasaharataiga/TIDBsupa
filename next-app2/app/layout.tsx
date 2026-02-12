@@ -12,9 +12,13 @@ export default function RootLayout({
 }) {
   return (
     <html lang="ja">
-      <body className="bg-gray-50 min-h-screen flex justify-center">
+      <body className="bg-slate-50 text-slate-800 min-h-screen">
+
         {children}
       </body>
     </html>
   );
+
+  
 }
+

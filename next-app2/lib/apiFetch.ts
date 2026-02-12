@@ -10,25 +10,35 @@ export async function apiFetch(
     'Content-Type': 'application/json',
   };
   if (accessToken) headers['Authorization'] = `Bearer ${accessToken}`;
-  const response = await fetch(url, { ...options, headers });
 
+  const response = await fetch(getApiUrl(url), { ...options, headers });
+
+  // 認証エラー
   if ([401, 403].includes(response.status)) {
     localStorage.removeItem('user_session');
     alert('認証されてません。再度ログインしてください。');
     window.location.href = '/';
     throw new Error('Unauthorized');
   }
+
+  // ★ ここが重要：204 は JSON が存在しないレスポンスなので parse しない
+  if (response.status === 204) {
+    return null; 
+  }
+
+  // エラー用の JSON 解析
   if (!response.ok) {
-    const error = await response.json();
+    const error = await response.json().catch(() => ({}));
     throw new Error('APIリクエストに失敗しました. ' + JSON.stringify(error));
   }
+
+  // 成功レスポンス JSON
   return response.json();
 }
 
 // 共通認証後APIリクエスト処理
 export async function apiAuthFetch(url: string, options: RequestInit = {}) {
   const sessionData = JSON.parse(localStorage.getItem('user_session') || '{}');
-  console.log('sessionData:', sessionData);
   const accessToken = sessionData?.access_token || '';
   return apiFetch(url, options, accessToken);
 }
@@ -47,5 +57,7 @@ export async function errorHandling(
   }
 }
 
-
-
+export function getApiUrl(url: string) : string {
+  const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL
+  return backendUrl ? new URL(url, backendUrl).toString() : url;
+}
